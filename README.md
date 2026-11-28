@@ -1,8 +1,8 @@
 # ClassWire — Native SwiftUI
 
 A native ClassWire client for **macOS, iPhone, and iPad**, built for Schoology courses, coursework, and communication.
-iPhone and iPad app is availible in TestFlight[https://testflight.apple.com/join/dGW2DnVv]
-Mac app is the .dmg file in my releases[https://github.com/tling0001/classwire-swiftui-for-schoology/releases/latest]
+iPhone and iPad app is availible in [TestFlight](https://testflight.apple.com/join/dGW2DnVv0)
+Mac app is the .dmg file in my [releases](https://github.com/tling0001/classwire-swiftui-for-schoology/releases/latest)
 
 ## Reference implementations
 
