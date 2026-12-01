@@ -341,20 +341,33 @@ jobs:
           fi
           mkdir -p "$RUNNER_TEMP/profile-checks"
           SELECTED=""
+          BEST_CREATION_EPOCH=-1
           for directory in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" "$HOME/Library/MobileDevice/Provisioning Profiles"; do
             [ -d "$directory" ] || continue
             for candidate in "$directory"/*.mobileprovision; do
               [ -f "$candidate" ] || continue
               plist="$RUNNER_TEMP/profile-checks/profile.plist"
               security cms -D -i "$candidate" > "$plist" 2>/dev/null || continue
+              profile_name="$(/usr/libexec/PlistBuddy -c 'Print :Name' "$plist" 2>/dev/null || true)"
+              [[ "$profile_name" == "Schoology Ad Hoc Refresh"* ]] || continue
               app_id="$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' "$plist" 2>/dev/null || true)"
               devices="$(/usr/libexec/PlistBuddy -c 'Print :ProvisionedDevices' "$plist" 2>/dev/null || true)"
               team="$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' "$plist" 2>/dev/null || true)"
               uuid="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$plist" 2>/dev/null || true)"
-              if [[ "$app_id" == "$APPLE_TEAM_ID.com.schoologytauri.app" && -n "$devices" && "$team" == "$APPLE_TEAM_ID" && ( -z "$REQUESTED_UUID" || "$uuid" == "$REQUESTED_UUID" ) ]]; then SELECTED="$candidate"; break 2; fi
+              creation_epoch="$(python3 - "$plist" <<'PYPROFILE'
+          import plistlib, sys, datetime
+          with open(sys.argv[1], "rb") as f: data=plistlib.load(f)
+          d=data.get("CreationDate")
+          print(int(d.timestamp()) if isinstance(d, datetime.datetime) else -1)
+          PYPROFILE
+          )"
+              if [[ "$app_id" == "$APPLE_TEAM_ID.com.schoologytauri.app" && -n "$devices" && "$team" == "$APPLE_TEAM_ID" && ( -z "$REQUESTED_UUID" || "$uuid" == "$REQUESTED_UUID" ) && "$creation_epoch" -gt "$BEST_CREATION_EPOCH" ]]; then
+                SELECTED="$candidate"
+                BEST_CREATION_EPOCH="$creation_epoch"
+              fi
             done
           done
-          test -n "$SELECTED" || { echo "No matching Ad Hoc profile for com.schoologytauri.app with registered devices was downloaded (requested UUID: ${REQUESTED_UUID:-any})." >&2; exit 1; }
+          test -n "$SELECTED" || { echo "No matching Ad Hoc profile named 'Schoology Ad Hoc Refresh*' for com.schoologytauri.app with registered devices was downloaded (requested UUID: ${REQUESTED_UUID:-any})." >&2; exit 1; }
           cp "$SELECTED" "$RUNNER_TEMP/Schoology-AdHoc.mobileprovision"
           security cms -D -i "$RUNNER_TEMP/Schoology-AdHoc.mobileprovision" > "$RUNNER_TEMP/Schoology-AdHoc-profile.plist"
           PROFILE_NAME="$(/usr/libexec/PlistBuddy -c 'Print :Name' "$RUNNER_TEMP/Schoology-AdHoc-profile.plist")"
