@@ -436,7 +436,17 @@ jobs:
           QR_NAME="ClassWire-$VERSION-iOS-Install-QR.png"
           cp "$IPA" "ios-install-assets/$IPA_NAME"
           IPA_URL="https://github.com/${LEGACY_RELEASE_REPOSITORY}/releases/download/$VERSION/$IPA_NAME"
+          BUNDLE_IDENTIFIER="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
           BUILD_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")"
+          EXPECTED_BUILD="${VERSION##*.}"
+          if [[ "$BUNDLE_IDENTIFIER" != "com.schoologytauri.app" ]]; then
+            echo "Refusing to publish an update manifest for unexpected bundle identifier: $BUNDLE_IDENTIFIER" >&2
+            exit 1
+          fi
+          if [[ "$BUILD_VERSION" != "$EXPECTED_BUILD" ]]; then
+            echo "Refusing to publish an update manifest: IPA bundle version $BUILD_VERSION does not match release build $EXPECTED_BUILD ($VERSION)." >&2
+            exit 1
+          fi
           cat > "ios-install-assets/$MANIFEST_NAME" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
