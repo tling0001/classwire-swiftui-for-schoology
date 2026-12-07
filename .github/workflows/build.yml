@@ -50,8 +50,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: classwire-swiftui-release-${{ github.event.client_payload.source_sha || github.ref }}
-  cancel-in-progress: true
+  group: classwire-swiftui-release
+  cancel-in-progress: false
 
 jobs:
   build-macos:
