@@ -12,6 +12,11 @@ on:
         required: false
         type: boolean
         default: false
+      testflight_build_number:
+        description: Optional custom App Store build number for the TestFlight upload. Leave blank to use the VERSION build number.
+        required: false
+        type: string
+        default: ''
       catalyst_testflight_only:
         description: Optional experimental Mac Catalyst TestFlight build (requires macOS platform and Mac App Store signing assets)
         required: false
@@ -784,12 +789,32 @@ jobs:
           echo "name=$PROFILE_NAME" >> "$GITHUB_OUTPUT"
           echo "uuid=$PROFILE_UUID" >> "$GITHUB_OUTPUT"
           echo "Validated App Store profile: $PROFILE_NAME ($PROFILE_UUID)"
+      - name: Validate TestFlight build number
+        id: testflight_build_number
+        shell: bash
+        env:
+          CUSTOM_BUILD_NUMBER: ${{ inputs.testflight_build_number }}
+          DEFAULT_BUILD_NUMBER: ${{ steps.version.outputs.build }}
+        run: |
+          set -euo pipefail
+          BUILD_NUMBER="${CUSTOM_BUILD_NUMBER//[[:space:]]/}"
+          if [[ -z "$BUILD_NUMBER" ]]; then
+            BUILD_NUMBER="$DEFAULT_BUILD_NUMBER"
+            echo "Using VERSION build number: $BUILD_NUMBER"
+          else
+            if [[ ! "$BUILD_NUMBER" =~ ^[0-9]+(\\.[0-9]+){0,2}$ ]]; then
+              echo "::error::TestFlight build number must contain one to three numeric components, such as 245, 245.1, or 245.1.3."
+              exit 1
+            fi
+            echo "Using custom TestFlight build number: $BUILD_NUMBER"
+          fi
+          echo "value=$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
       - name: Archive iOS app for App Store Connect
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID || vars.APPLE_TEAM_ID }}
           PROFILE_NAME: ${{ steps.profile.outputs.name }}
           MARKETING_VERSION: ${{ steps.version.outputs.marketing }}
-          CURRENT_PROJECT_VERSION: ${{ steps.version.outputs.build }}
+          CURRENT_PROJECT_VERSION: ${{ steps.testflight_build_number.outputs.value }}
           CLASSWIRE_DISTRIBUTION_CHANNEL: testflight
         run: |
           set -euo pipefail
