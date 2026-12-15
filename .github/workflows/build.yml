@@ -229,16 +229,12 @@ jobs:
           xcrun notarytool submit "release-macos/ClassWire-$VERSION-macOS.dmg" --apple-id "$APPLE_ID" --password "$APPLE_APP_SPECIFIC_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
           xcrun stapler staple "release-macos/ClassWire-$VERSION-macOS.dmg"
           xcrun stapler validate "release-macos/ClassWire-$VERSION-macOS.dmg"
-          # Keep the previous filename as a one-release compatibility alias so
-          # installed pre-rebrand builds can discover and install this update.
-          cp "release-macos/ClassWire-$VERSION-macOS.dmg" "release-macos/Schoology-$VERSION-macOS.dmg"
       - name: Upload macOS release assets
         uses: actions/upload-artifact@v4
         with:
           name: ClassWire-macOS
           path: |
             release-macos/ClassWire-*-macOS.*
-            release-macos/Schoology-*-macOS.dmg
           if-no-files-found: error
           retention-days: 14
 
@@ -463,11 +459,6 @@ jobs:
           MANIFEST_URL="https://github.com/${LEGACY_RELEASE_REPOSITORY}/releases/download/$VERSION/$MANIFEST_NAME"
           ENCODED_MANIFEST_URL="$(python3 -c 'import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$MANIFEST_URL")"
           npx --yes qrcode --output "ios-install-assets/$QR_NAME" "itms-services://?action=download-manifest&url=$ENCODED_MANIFEST_URL"
-          # Keep legacy asset aliases for pre-rebrand update checkers. The plist
-          # itself still points to the new ClassWire-named IPA.
-          cp "ios-install-assets/$IPA_NAME" "ios-install-assets/Schoology-$VERSION-iOS-AdHoc.ipa"
-          cp "ios-install-assets/$MANIFEST_NAME" "ios-install-assets/Schoology-$VERSION-iOS-AdHoc.plist"
-          cp "ios-install-assets/$QR_NAME" "ios-install-assets/Schoology-$VERSION-iOS-Install-QR.png"
           cat > ios-install-assets/README.txt <<EOF
           ClassWire iOS Ad Hoc installation
           Register this iPhone or iPad UDID and include it in the Ad Hoc provisioning profile before installing.
@@ -1179,15 +1170,6 @@ jobs:
             HAS_IOS=true
           fi
 
-          if [ "$HAS_MACOS" = "true" ]; then
-            test -s "release-assets/Schoology-$VERSION-macOS.dmg" || { echo "Missing the legacy macOS update alias." >&2; exit 1; }
-          fi
-          if [ "$HAS_IOS" = "true" ]; then
-            test -s "release-assets/Schoology-$VERSION-iOS-AdHoc.ipa" || { echo "Missing the legacy iOS installer alias." >&2; exit 1; }
-            test -s "release-assets/Schoology-$VERSION-iOS-AdHoc.plist" || { echo "Missing the legacy iOS update manifest alias." >&2; exit 1; }
-            test -s "release-assets/Schoology-$VERSION-iOS-Install-QR.png" || { echo "Missing the legacy iOS install QR alias." >&2; exit 1; }
-          fi
-
           if [ "$HAS_MACOS" != "true" ] && [ "$HAS_IOS" != "true" ]; then
             echo "No complete macOS or iOS release package was produced." >&2
             find release-assets -maxdepth 2 -type f -print || true
@@ -1196,13 +1178,29 @@ jobs:
 
           echo "Publishing successful platform artifacts (macOS=$HAS_MACOS, iOS=$HAS_IOS)."
           find release-assets -maxdepth 2 -type f -print | sort
+      - name: Remove legacy Schoology-branded release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.release_meta.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$VERSION" --repo tling0001/classwire-swiftui-for-schoology >/dev/null 2>&1; then
+            legacy_assets="$(gh release view "$VERSION" --repo tling0001/classwire-swiftui-for-schoology --json assets --jq '.assets[] | select(.name | startswith("Schoology-")) | [.id, .name] | @tsv')"
+            while read -r asset_id asset_name; do
+              [[ -n "$asset_id" ]] || continue
+              gh api --method DELETE "repos/tling0001/classwire-swiftui-for-schoology/releases/assets/$asset_id"
+              echo "Removed legacy release asset: $asset_name"
+            done <<< "$legacy_assets"
+          fi
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           repository: ${{ env.LEGACY_RELEASE_REPOSITORY }}
           token: ${{ github.token }}
           tag_name: ${{ steps.release_meta.outputs.version }}
-          name: ${{ steps.release_meta.outputs.version }}
+          name: ClassWire ${{ steps.release_meta.outputs.version }}
           target_commitish: main
           body_path: release-notes.md
           files: release-assets/*
