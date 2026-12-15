@@ -1178,21 +1178,6 @@ jobs:
 
           echo "Publishing successful platform artifacts (macOS=$HAS_MACOS, iOS=$HAS_IOS)."
           find release-assets -maxdepth 2 -type f -print | sort
-      - name: Remove legacy Schoology-branded release assets
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.release_meta.outputs.version }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          if gh release view "$VERSION" --repo tling0001/classwire-swiftui-for-schoology >/dev/null 2>&1; then
-            legacy_assets="$(gh release view "$VERSION" --repo tling0001/classwire-swiftui-for-schoology --json assets --jq '.assets[] | select(.name | startswith("Schoology-")) | [.id, .name] | @tsv')"
-            while read -r asset_id asset_name; do
-              [[ -n "$asset_id" ]] || continue
-              gh api --method DELETE "repos/tling0001/classwire-swiftui-for-schoology/releases/assets/$asset_id"
-              echo "Removed legacy release asset: $asset_name"
-            done <<< "$legacy_assets"
-          fi
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
