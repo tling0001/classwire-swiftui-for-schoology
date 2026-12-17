@@ -71,16 +71,19 @@ jobs:
           ref: ${{ github.event.client_payload.source_sha || 'main' }}
           token: ${{ secrets.PRIVATE_SOURCE_READ_TOKEN }}
           persist-credentials: false
-      - name: Select Xcode 27.2 and verify Apple SDKs
+      - name: Select Xcode 27.3 RC and verify Apple SDKs
         shell: bash
         run: |
           set -euo pipefail
-          sudo xcode-select --switch /Applications/Xcode_27.2.app/Contents/Developer
+          DEVELOPER_DIR="/Applications/Xcode_27.3_Release_Candidate.app/Contents/Developer"
+          [[ -d "$DEVELOPER_DIR" ]] || { echo "::error::Xcode 27.3 Release Candidate was not found at $DEVELOPER_DIR" >&2; exit 1; }
+          sudo xcode-select --switch "$DEVELOPER_DIR"
           xcodebuild -version
+          xcodebuild -version | grep -q '^Xcode 27.3' || { echo "::error::Selected toolchain is not Xcode 27.3." >&2; exit 1; }
           IOS_SDK="$(xcrun --sdk iphoneos --show-sdk-version)"
           MACOS_SDK="$(xcrun --sdk macosx --show-sdk-version)"
-          [[ "$IOS_SDK" == "27.2" ]] || { echo "Expected iOS SDK 27.2, found $IOS_SDK" >&2; exit 1; }
-          [[ "$MACOS_SDK" == "27.2" ]] || { echo "Expected macOS SDK 27.2, found $MACOS_SDK" >&2; exit 1; }
+          [[ "$IOS_SDK" == "27.3" ]] || { echo "Expected iOS SDK 27.3, found $IOS_SDK" >&2; exit 1; }
+          [[ "$MACOS_SDK" == "27.3" ]] || { echo "Expected macOS SDK 27.3, found $MACOS_SDK" >&2; exit 1; }
       - name: Prepare ClassWire app icons
         run: swift Scripts/prepare-app-icons.swift
       - name: Read release version
@@ -185,7 +188,7 @@ jobs:
           CURRENT_PROJECT_VERSION: ${{ steps.version.outputs.build }}
         run: |
           set -euo pipefail
-          xcodebuild -project Schoology.xcodeproj -scheme Schoology-macOS -configuration Release \
+          xcodebuild -project Schoology.xcodeproj -scheme Schoology-macOS -sdk macosx27.3 -configuration Release \
             -destination 'generic/platform=macOS' -archivePath "$RUNNER_TEMP/Schoology-macOS.xcarchive" \
             ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO CODE_SIGN_STYLE=Manual \
             CODE_SIGN_IDENTITY="$SIGNING_IDENTITY" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
@@ -249,16 +252,19 @@ jobs:
           ref: ${{ github.event.client_payload.source_sha || 'main' }}
           token: ${{ secrets.PRIVATE_SOURCE_READ_TOKEN }}
           persist-credentials: false
-      - name: Select Xcode 27.2 and verify Apple SDKs
+      - name: Select Xcode 27.3 RC and verify Apple SDKs
         shell: bash
         run: |
           set -euo pipefail
-          sudo xcode-select --switch /Applications/Xcode_27.2.app/Contents/Developer
+          DEVELOPER_DIR="/Applications/Xcode_27.3_Release_Candidate.app/Contents/Developer"
+          [[ -d "$DEVELOPER_DIR" ]] || { echo "::error::Xcode 27.3 Release Candidate was not found at $DEVELOPER_DIR" >&2; exit 1; }
+          sudo xcode-select --switch "$DEVELOPER_DIR"
           xcodebuild -version
+          xcodebuild -version | grep -q '^Xcode 27.3' || { echo "::error::Selected toolchain is not Xcode 27.3." >&2; exit 1; }
           IOS_SDK="$(xcrun --sdk iphoneos --show-sdk-version)"
           MACOS_SDK="$(xcrun --sdk macosx --show-sdk-version)"
-          [[ "$IOS_SDK" == "27.2" ]] || { echo "Expected iOS SDK 27.2, found $IOS_SDK" >&2; exit 1; }
-          [[ "$MACOS_SDK" == "27.2" ]] || { echo "Expected macOS SDK 27.2, found $MACOS_SDK" >&2; exit 1; }
+          [[ "$IOS_SDK" == "27.3" ]] || { echo "Expected iOS SDK 27.3, found $IOS_SDK" >&2; exit 1; }
+          [[ "$MACOS_SDK" == "27.3" ]] || { echo "Expected macOS SDK 27.3, found $MACOS_SDK" >&2; exit 1; }
       - name: Prepare ClassWire app icons
         run: swift Scripts/prepare-app-icons.swift
       - name: Read release version
@@ -384,7 +390,7 @@ jobs:
           CURRENT_PROJECT_VERSION: ${{ steps.version.outputs.build }}
         run: |
           set -euo pipefail
-          xcodebuild -project Schoology.xcodeproj -scheme Schoology-iOS -configuration Release \
+          xcodebuild -project Schoology.xcodeproj -scheme Schoology-iOS -sdk iphoneos27.3 -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Schoology-iOS.xcarchive" \
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
@@ -486,14 +492,17 @@ jobs:
           ref: ${{ github.event.client_payload.source_sha || 'main' }}
           token: ${{ secrets.PRIVATE_SOURCE_READ_TOKEN }}
           persist-credentials: false
-      - name: Select Xcode 27.2 and verify iOS SDK
+      - name: Select Xcode 27.3 RC and verify iOS SDK
         shell: bash
         run: |
           set -euo pipefail
-          sudo xcode-select --switch /Applications/Xcode_27.2.app/Contents/Developer
+          DEVELOPER_DIR="/Applications/Xcode_27.3_Release_Candidate.app/Contents/Developer"
+          [[ -d "$DEVELOPER_DIR" ]] || { echo "::error::Xcode 27.3 Release Candidate was not found at $DEVELOPER_DIR" >&2; exit 1; }
+          sudo xcode-select --switch "$DEVELOPER_DIR"
           xcodebuild -version
+          xcodebuild -version | grep -q '^Xcode 27.3' || { echo "::error::Selected toolchain is not Xcode 27.3." >&2; exit 1; }
           IOS_SDK="$(xcrun --sdk iphoneos --show-sdk-version)"
-          [[ "$IOS_SDK" == "27.2" ]] || { echo "Expected iOS SDK 27.2, found $IOS_SDK" >&2; exit 1; }
+          [[ "$IOS_SDK" == "27.3" ]] || { echo "Expected iOS SDK 27.3, found $IOS_SDK" >&2; exit 1; }
       - name: Prepare ClassWire app icons
         run: swift Scripts/prepare-app-icons.swift
       - name: Read release version
@@ -611,7 +620,7 @@ jobs:
           CURRENT_PROJECT_VERSION: ${{ steps.version.outputs.build }}
         run: |
           set -euo pipefail
-          xcodebuild -project Schoology.xcodeproj -scheme Schoology-iOS -configuration Release \
+          xcodebuild -project Schoology.xcodeproj -scheme Schoology-iOS -sdk iphoneos27.3 -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/ClassWire-DesignedForiPad.xcarchive" \
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
@@ -672,14 +681,17 @@ jobs:
           ref: ${{ github.event.client_payload.source_sha || 'main' }}
           token: ${{ secrets.PRIVATE_SOURCE_READ_TOKEN }}
           persist-credentials: false
-      - name: Select Xcode 27.2 and verify iOS SDK
+      - name: Select Xcode 27.3 RC and verify iOS SDK
         shell: bash
         run: |
           set -euo pipefail
-          sudo xcode-select --switch /Applications/Xcode_27.2.app/Contents/Developer
+          DEVELOPER_DIR="/Applications/Xcode_27.3_Release_Candidate.app/Contents/Developer"
+          [[ -d "$DEVELOPER_DIR" ]] || { echo "::error::Xcode 27.3 Release Candidate was not found at $DEVELOPER_DIR" >&2; exit 1; }
+          sudo xcode-select --switch "$DEVELOPER_DIR"
           xcodebuild -version
+          xcodebuild -version | grep -q '^Xcode 27.3' || { echo "::error::Selected toolchain is not Xcode 27.3." >&2; exit 1; }
           IOS_SDK="$(xcrun --sdk iphoneos --show-sdk-version)"
-          [[ "$IOS_SDK" == "27.2" ]] || { echo "Expected iOS SDK 27.2, found $IOS_SDK" >&2; exit 1; }
+          [[ "$IOS_SDK" == "27.3" ]] || { echo "Expected iOS SDK 27.3, found $IOS_SDK" >&2; exit 1; }
       - name: Prepare ClassWire app icons
         run: swift Scripts/prepare-app-icons.swift
       - name: Read release version
@@ -810,7 +822,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$CLASSWIRE_DISTRIBUTION_CHANNEL" == "testflight" ]]
-          xcodebuild -project Schoology.xcodeproj -scheme Schoology-iOS -configuration Release \
+          xcodebuild -project Schoology.xcodeproj -scheme Schoology-iOS -sdk iphoneos27.3 -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/ClassWire-TestFlight.xcarchive" \
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
@@ -906,12 +918,15 @@ jobs:
           ref: ${{ github.event.client_payload.source_sha || 'main' }}
           token: ${{ secrets.PRIVATE_SOURCE_READ_TOKEN }}
           persist-credentials: false
-      - name: Select Xcode 27.2
+      - name: Select Xcode 27.3 RC
         run: |
-          sudo xcode-select --switch /Applications/Xcode_27.2.app/Contents/Developer
+          DEVELOPER_DIR="/Applications/Xcode_27.3_Release_Candidate.app/Contents/Developer"
+          [[ -d "$DEVELOPER_DIR" ]] || { echo "::error::Xcode 27.3 Release Candidate was not found at $DEVELOPER_DIR" >&2; exit 1; }
+          sudo xcode-select --switch "$DEVELOPER_DIR"
           xcodebuild -version
+          xcodebuild -version | grep -q '^Xcode 27.3' || { echo "::error::Selected toolchain is not Xcode 27.3." >&2; exit 1; }
           MACOS_SDK="$(xcrun --sdk macosx --show-sdk-version)"
-          [[ "$MACOS_SDK" == "27.2" ]] || { echo "Expected macOS SDK 27.2, found $MACOS_SDK" >&2; exit 1; }
+          [[ "$MACOS_SDK" == "27.3" ]] || { echo "Expected macOS SDK 27.3, found $MACOS_SDK" >&2; exit 1; }
       - name: Prepare ClassWire app icons
         run: swift Scripts/prepare-app-icons.swift
       - name: Read release version
@@ -1084,10 +1099,13 @@ jobs:
           ref: ${{ github.event.client_payload.source_sha || 'main' }}
           token: ${{ secrets.PRIVATE_SOURCE_READ_TOKEN }}
           persist-credentials: false
-      - name: Select Xcode 27.2
+      - name: Select Xcode 27.3 RC
         run: |
-          sudo xcode-select --switch /Applications/Xcode_27.2.app/Contents/Developer
+          DEVELOPER_DIR="/Applications/Xcode_27.3_Release_Candidate.app/Contents/Developer"
+          [[ -d "$DEVELOPER_DIR" ]] || { echo "::error::Xcode 27.3 Release Candidate was not found at $DEVELOPER_DIR" >&2; exit 1; }
+          sudo xcode-select --switch "$DEVELOPER_DIR"
           xcodebuild -version
+          xcodebuild -version | grep -q '^Xcode 27.3' || { echo "::error::Selected toolchain is not Xcode 27.3." >&2; exit 1; }
       - name: Prepare ClassWire app icons
         run: swift Scripts/prepare-app-icons.swift
       - name: Install XcodeGen
